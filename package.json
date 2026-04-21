@@ -15,13 +15,29 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "build": "npm run clean && npm run build:lib && npm run build:demo",
+    "build:demo": "vite build",
+    "build:lib": "tsc -p tsconfig.lib.json",
+    "clean": "rm -rf dist demo-dist",
+    "demo": "vite",
+    "demo:dev": "vite",
+    "demo:preview": "vite preview",
+    "demo:typecheck": "vue-tsc -p tsconfig.demo.json --noEmit",
+    "typecheck": "npm run typecheck:lib && npm run demo:typecheck",
+    "typecheck:lib": "tsc -p tsconfig.lib.json --noEmit"
   },
   "peerDependencies": {
     "vue": "^3.4.0"
   },
+  "dependencies": {
+    "@vueuse/core": "^12.8.2"
+  },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.2",
+    "naive-ui": "^2.39.0",
     "typescript": "^5.5.4",
-    "vue": "^3.4.0"
+    "vite": "^5.4.1",
+    "vue": "^3.4.0",
+    "vue-tsc": "^2.0.29"
   }
 }

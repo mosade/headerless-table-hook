@@ -1,0 +1,112 @@
+:root {
+  --color-ink-strong: #1d2433;
+  --color-ink: #334056;
+  --color-ink-soft: #6e7b91;
+  --color-paper: #f6f1e8;
+  --color-paper-strong: #fffdf8;
+  --color-line: rgba(46, 57, 77, 0.12);
+  --color-line-strong: rgba(46, 57, 77, 0.2);
+  --color-gold: #b77933;
+  --color-gold-soft: rgba(183, 121, 51, 0.2);
+  --color-navy: #25324a;
+
+  --surface-base: linear-gradient(180deg, #efe4d2 0%, #f7f3ed 38%, #fbfaf7 100%);
+  --surface-elevated: rgba(255, 251, 245, 0.84);
+  --surface-glass: rgba(37, 50, 74, 0.9);
+  --surface-muted: rgba(37, 50, 74, 0.04);
+
+  --text-primary: var(--color-ink-strong);
+  --text-secondary: var(--color-ink);
+  --text-muted: var(--color-ink-soft);
+  --text-accent: var(--color-gold);
+  --text-inverse-muted: #d8dfeb;
+
+  --border-subtle: var(--color-line);
+  --border-strong: var(--color-line-strong);
+  --accent-primary-soft: var(--color-gold-soft);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 2.5rem;
+  --space-8: 3rem;
+  --space-9: 4rem;
+  --space-10: 5rem;
+
+  --radius-lg: 1.5rem;
+  --radius-md: 1rem;
+  --radius-round: 999px;
+
+  --shadow-soft: 0 24px 60px rgba(29, 36, 51, 0.12);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+  --font-display: 600 clamp(2.4rem, 4vw, 4.4rem) / 0.96 'Baskerville', 'Times New Roman', serif;
+  --font-heading-sm: 600 1.1rem / 1.2 'Baskerville', 'Times New Roman', serif;
+  --font-body-lg: 400 1.05rem / 1.8 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-body-md: 400 0.95rem / 1.7 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-body-sm: 400 0.82rem / 1.6 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-body-strong: 600 0.94rem / 1.4 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-label: 600 0.72rem / 1.2 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-code: 500 0.84rem / 1.8 'SFMono-Regular', 'Consolas', monospace;
+
+  --tracking-wide: 0.16em;
+  --blur-soft: 18px;
+  --layout-width: 1200px;
+  --hero-copy-width: 14ch;
+  --body-copy-width: 54ch;
+  --snapshot-min-width: 320px;
+  --orb-size: 240px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #efe4d2;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text-primary);
+  font: var(--font-body-md);
+  background: var(--surface-base);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(183, 121, 51, 0.16), transparent 26%),
+    radial-gradient(circle at 84% 14%, rgba(37, 50, 74, 0.14), transparent 24%),
+    linear-gradient(rgba(37, 50, 74, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 50, 74, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, 28px 28px, 28px 28px;
+  pointer-events: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+#app {
+  position: relative;
+  isolation: isolate;
+}
+
+.n-card,
+.n-data-table,
+.n-pagination,
+.n-input,
+.n-base-selection,
+.n-button {
+  --n-border-radius: var(--radius-md) !important;
+}

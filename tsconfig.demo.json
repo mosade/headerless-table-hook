@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "preserve",
+    "types": ["vite/client"]
+  },
+  "include": ["demo/**/*.ts", "demo/**/*.vue", "demo/**/*.d.ts", "lib/**/*.ts", "vite.config.ts"]
+}

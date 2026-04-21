@@ -1,4 +1,17 @@
-import { computed, onScopeDispose, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue';
+import { createInjectionState } from '@vueuse/core';
+import {
+  computed,
+  inject,
+  onScopeDispose,
+  provide,
+  ref,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+  type ShallowRef,
+} from 'vue';
 
 export type TableSortOrder = 'asc' | 'desc';
 
@@ -69,6 +82,21 @@ export type UseRemoteTableReturn<
   setSort: (nextSort: TableSort<TSortKey>) => void;
 };
 
+export type RemoteTableInjectionKey<
+  TItem,
+  TFilters extends TableFilters = TableFilters,
+  TSortKey extends PropertyKey = string,
+> = InjectionKey<UseRemoteTableReturn<TItem, TFilters, TSortKey>>;
+
+export type RemoteTableInjectionStateFactory<
+  TItem,
+  TFilters extends TableFilters = TableFilters,
+  TSortKey extends PropertyKey = string,
+> = readonly [
+  (options: UseRemoteTableOptions<TItem, TFilters, TSortKey>) => UseRemoteTableReturn<TItem, TFilters, TSortKey>,
+  () => UseRemoteTableReturn<TItem, TFilters, TSortKey>,
+];
+
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -106,7 +134,7 @@ export function useRemoteTable<
   TItem,
   TFilters extends TableFilters = TableFilters,
   TSortKey extends PropertyKey = string,
->(
+>( 
   options: UseRemoteTableOptions<TItem, TFilters, TSortKey>,
 ): UseRemoteTableReturn<TItem, TFilters, TSortKey> {
   const {
@@ -287,4 +315,79 @@ export function useRemoteTable<
     patchFilters,
     setSort,
   };
+}
+
+export function createRemoteTableInjectionKey<
+  TItem,
+  TFilters extends TableFilters = TableFilters,
+  TSortKey extends PropertyKey = string,
+>(description = 'remote-table'): RemoteTableInjectionKey<TItem, TFilters, TSortKey> {
+  return Symbol(description) as RemoteTableInjectionKey<TItem, TFilters, TSortKey>;
+}
+
+export function provideRemoteTable<
+  TItem,
+  TFilters extends TableFilters = TableFilters,
+  TSortKey extends PropertyKey = string,
+>(
+  options: UseRemoteTableOptions<TItem, TFilters, TSortKey>,
+  key: RemoteTableInjectionKey<TItem, TFilters, TSortKey>,
+): UseRemoteTableReturn<TItem, TFilters, TSortKey> {
+  const table = useRemoteTable(options);
+  provide(key, table);
+
+  return table;
+}
+
+export function provideRemoteTableState<
+  TItem,
+  TFilters extends TableFilters = TableFilters,
+  TSortKey extends PropertyKey = string,
+>(
+  table: UseRemoteTableReturn<TItem, TFilters, TSortKey>,
+  key: RemoteTableInjectionKey<TItem, TFilters, TSortKey>,
+): UseRemoteTableReturn<TItem, TFilters, TSortKey> {
+  provide(key, table);
+
+  return table;
+}
+
+export function useInjectedRemoteTable<
+  TItem,
+  TFilters extends TableFilters = TableFilters,
+  TSortKey extends PropertyKey = string,
+>( 
+  key: RemoteTableInjectionKey<TItem, TFilters, TSortKey>,
+): UseRemoteTableReturn<TItem, TFilters, TSortKey> {
+  const table = inject(key, null);
+
+  if (!table) {
+    throw new Error('Missing remote table provider. Call provideRemoteTable() in an ancestor component first.');
+  }
+
+  return table;
+}
+
+export function createRemoteTableInjectionState<
+  TItem,
+  TFilters extends TableFilters = TableFilters,
+  TSortKey extends PropertyKey = string,
+>(): RemoteTableInjectionStateFactory<TItem, TFilters, TSortKey> {
+  const [useProvidedRemoteTable, useOptionalInjectedRemoteTable] = createInjectionState(
+    (options: UseRemoteTableOptions<TItem, TFilters, TSortKey>) => useRemoteTable(options),
+  );
+
+  const useRequiredInjectedRemoteTable = (): UseRemoteTableReturn<TItem, TFilters, TSortKey> => {
+    const table = useOptionalInjectedRemoteTable();
+
+    if (!table) {
+      throw new Error(
+        'Missing remote table provider. Call the provider function returned by createRemoteTableInjectionState() in an ancestor component first.',
+      );
+    }
+
+    return table;
+  };
+
+  return [useProvidedRemoteTable, useRequiredInjectedRemoteTable] as const;
 }

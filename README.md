@@ -2,6 +2,8 @@
 
 一个与 UI 库无关的 Vue 3 表格状态 Hook，用来统一管理远程数据请求、分页、筛选和排序。
 
+核心源码现在位于 `lib/`，但对外仍然从包根入口导出。
+
 ## 特性
 
 - 状态驱动：`page`、`pageSize`、`filters`、`sort` 变化后自动请求
@@ -20,6 +22,37 @@ npm install vue
 ```bash
 npm install
 ```
+
+## Demo
+
+这个仓库现在包含一个最小的 Naive UI 演示页，用来展示 `useRemoteTable` 如何接入请求、分页、筛选和排序。
+
+演示页同时展示了一个推荐模式：根组件负责 `provide` 表格状态，任意后代组件通过 `inject` 直接消费同一份状态，不需要层层透传 props。demo 当前使用的是基于 `vueuse/createInjectionState` 的那条更轻量的写法。
+
+```bash
+npm install
+npm run demo:dev
+```
+
+`demo/` 里的 Vite 页面会通过包名 `headerless-table-hook` 直接引入组合式函数，本地开发时由 `vite.config.ts` 映射到 `lib/index.ts`。
+
+构建后的演示页也可以本地预览：
+
+```bash
+npm run build
+npm run demo:preview
+```
+
+如需验证类型和构建：
+
+```bash
+npm run typecheck
+npm run build
+```
+
+库构建产物输出到 `dist/`，演示站点构建输出到 `demo-dist/`，互不覆盖。
+
+库产物会输出到 `dist/`，演示页静态产物会输出到 `demo-dist/`。
 
 ## 使用
 
@@ -74,6 +107,70 @@ table.patchFilters({ keyword: 'tom' });
 table.setSort({ key: 'createdAt', order: 'desc' });
 ```
 
+## Provider / Inject
+
+```ts
+import {
+  createRemoteTableInjectionKey,
+  provideRemoteTable,
+  useInjectedRemoteTable,
+} from 'headerless-table-hook';
+
+type User = {
+  id: number;
+  name: string;
+};
+
+type UserFilters = {
+  keyword: string;
+};
+
+type UserSortKey = 'name';
+
+export const userTableKey = createRemoteTableInjectionKey<User, UserFilters, UserSortKey>('user-table');
+
+// Root component
+const table = provideRemoteTable(
+  {
+    initialQuery: {
+      page: 1,
+      pageSize: 10,
+      filters: { keyword: '' },
+      sort: null,
+    },
+    fetcher: fetchUsers,
+  },
+  userTableKey,
+);
+
+// Any descendant component
+const injectedTable = useInjectedRemoteTable(userTableKey);
+```
+
+如果你已经在别处创建好了 `const table = useRemoteTable(...)`，也可以用 `provideRemoteTableState(table, key)` 只负责把现有状态挂到上下文里。
+
+如果你的场景就是“一个根 provider + 一组后代 consumer”，也可以直接使用更简洁的 `createRemoteTableInjectionState()`：
+
+```ts
+import { createRemoteTableInjectionState } from 'headerless-table-hook';
+
+const [provideUserTable, useUserTable] = createRemoteTableInjectionState<User, UserFilters, UserSortKey>();
+
+// Root
+provideUserTable({
+  initialQuery: {
+    page: 1,
+    pageSize: 10,
+    filters: { keyword: '' },
+    sort: null,
+  },
+  fetcher: fetchUsers,
+});
+
+// Descendant
+const table = useUserTable();
+```
+
 ## API
 
 ### `useRemoteTable(options)`
@@ -92,6 +189,14 @@ table.setSort({ key: 'createdAt', order: 'desc' });
 - 状态：`items`、`total`、`page`、`pageSize`、`filters`、`sort`
 - 派生状态：`query`、`isLoading`、`isEmpty`、`error`
 - 方法：`fetch`、`refresh`、`reset`、`setPage`、`setPageSize`、`setFilters`、`patchFilters`、`setSort`
+
+### Context helpers
+
+- `createRemoteTableInjectionKey(description?)`：创建类型安全的注入 key
+- `provideRemoteTable(options, key)`：在根节点创建并提供一份表格状态
+- `provideRemoteTableState(table, key)`：把已有表格状态提供给后代
+- `useInjectedRemoteTable(key)`：在子孙组件中取回同一份状态
+- `createRemoteTableInjectionState()`：基于 `vueuse/createInjectionState` 生成一对 provider / consumer composable
 
 ## 设计说明
 
