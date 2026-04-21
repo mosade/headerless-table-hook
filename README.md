@@ -1,0 +1,100 @@
+# `headerless-table-hook`
+
+一个与 UI 库无关的 Vue 3 表格状态 Hook，用来统一管理远程数据请求、分页、筛选和排序。
+
+## 特性
+
+- 状态驱动：`page`、`pageSize`、`filters`、`sort` 变化后自动请求
+- UI 无关：只暴露 `ref`、`computed` 和行为方法
+- 异步安全：内置过期请求保护，慢请求不会覆盖新结果
+- 可控：支持自动请求和手动请求两种模式
+
+## 安装
+
+```bash
+npm install vue
+```
+
+如果你要把这个仓库当作一个独立包开发，再安装依赖后执行：
+
+```bash
+npm install
+```
+
+## 使用
+
+```ts
+import { useRemoteTable } from 'headerless-table-hook';
+
+type User = {
+  id: number;
+  name: string;
+  status: 'enabled' | 'disabled';
+};
+
+type UserFilters = {
+  keyword: string;
+  status: 'enabled' | 'disabled' | '';
+};
+
+const table = useRemoteTable<User, UserFilters, 'name' | 'createdAt'>({
+  initialQuery: {
+    page: 1,
+    pageSize: 20,
+    filters: {
+      keyword: '',
+      status: '',
+    },
+    sort: null,
+  },
+  fetcher: async (query, { signal }) => {
+    const response = await fetch('/api/users/search', {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(query),
+    });
+
+    const data = await response.json() as {
+      list: User[];
+      total: number;
+    };
+
+    return {
+      items: data.list,
+      total: data.total,
+    };
+  },
+});
+
+table.setPage(2);
+table.patchFilters({ keyword: 'tom' });
+table.setSort({ key: 'createdAt', order: 'desc' });
+```
+
+## API
+
+### `useRemoteTable(options)`
+
+#### `options`
+
+- `fetcher(query, context)`：请求函数，返回 `{ items, total }`
+- `initialQuery`：初始分页、筛选、排序状态
+- `autoFetch`：是否根据状态变化自动请求，默认 `true`
+- `immediate`：开启 `autoFetch` 后，初始化时是否立刻请求，默认 `true`
+- `resetPageOnFilterChange`：筛选变化时是否重置到第一页，默认 `true`
+- `resetPageOnSortChange`：排序变化时是否重置到第一页，默认 `true`
+
+#### 返回值
+
+- 状态：`items`、`total`、`page`、`pageSize`、`filters`、`sort`
+- 派生状态：`query`、`isLoading`、`isEmpty`、`error`
+- 方法：`fetch`、`refresh`、`reset`、`setPage`、`setPageSize`、`setFilters`、`patchFilters`、`setSort`
+
+## 设计说明
+
+- 这个 Hook 不关心列配置、单元格渲染和 UI 事件格式
+- UI 组件只需要把自己的分页、筛选、排序事件映射到这些方法上
+- 如果你想接入 `vueuse`，更适合在业务层包一层 `debouncedWatch`，而不是把防抖逻辑写死在核心 Hook 里
