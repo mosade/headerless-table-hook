@@ -179,6 +179,7 @@ const table = useUserTable();
 
 - `fetcher(query, context)`：请求函数，返回 `{ items, total }`
 - `initialQuery`：初始分页、筛选、排序状态
+- `beforeFetch(query)`：请求前拦截器，可返回新的 `query`，或返回 `false` 直接跳过本次请求
 - `autoFetch`：是否根据状态变化自动请求，默认 `true`
 - `immediate`：开启 `autoFetch` 后，初始化时是否立刻请求，默认 `true`
 - `resetPageOnFilterChange`：筛选变化时是否重置到第一页，默认 `true`
@@ -197,6 +198,33 @@ const table = useUserTable();
 - `provideRemoteTableState(table, key)`：把已有表格状态提供给后代
 - `useInjectedRemoteTable(key)`：在子孙组件中取回同一份状态
 - `createRemoteTableInjectionState()`：基于 `vueuse/createInjectionState` 生成一对 provider / consumer composable
+
+## `beforeFetch` 示例
+
+```ts
+const table = useRemoteTable<User, UserFilters, 'name'>({
+  initialQuery: {
+    page: 1,
+    pageSize: 10,
+    filters: { keyword: '' },
+    sort: null,
+  },
+  beforeFetch: async (query) => {
+    if (!query.filters.keyword?.trim()) {
+      return false;
+    }
+
+    return {
+      ...query,
+      filters: {
+        ...query.filters,
+        keyword: query.filters.keyword.trim(),
+      },
+    };
+  },
+  fetcher: fetchUsers,
+});
+```
 
 ## 设计说明
 

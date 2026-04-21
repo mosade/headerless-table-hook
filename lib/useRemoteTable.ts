@@ -51,6 +51,12 @@ export type UseRemoteTableOptions<
     context: TableFetchContext,
   ) => Promise<TableResult<TItem>>;
   initialQuery?: Partial<TableQuery<TFilters, TSortKey>>;
+  beforeFetch?: (
+    query: TableQuery<TFilters, TSortKey>,
+  ) =>
+    | TableQuery<TFilters, TSortKey>
+    | false
+    | Promise<TableQuery<TFilters, TSortKey> | false>;
   autoFetch?: boolean;
   immediate?: boolean;
   resetPageOnFilterChange?: boolean;
@@ -140,6 +146,7 @@ export function useRemoteTable<
   const {
     fetcher,
     initialQuery,
+    beforeFetch,
     autoFetch = true,
     immediate = true,
     resetPageOnFilterChange = true,
@@ -184,17 +191,50 @@ export function useRemoteTable<
     latestRequestId += 1;
     const requestId = latestRequestId;
 
+    const snapshot = createSnapshot();
+
+    isLoading.value = true;
+    error.value = null;
+
+    let nextQuery = snapshot;
+
+    try {
+      if (beforeFetch) {
+        const resolvedQuery = await beforeFetch(snapshot);
+
+        if (requestId !== latestRequestId) {
+          return undefined;
+        }
+
+        if (resolvedQuery === false) {
+          if (activeController) {
+            activeController.abort();
+            activeController = null;
+          }
+
+          return undefined;
+        }
+
+        nextQuery = resolvedQuery;
+      }
+    } catch (caughtError) {
+      if (requestId !== latestRequestId || isAbortError(caughtError)) {
+        return undefined;
+      }
+
+      error.value = caughtError;
+      throw caughtError;
+    }
+
     if (activeController) {
       activeController.abort();
     }
 
     const controller = new AbortController();
     activeController = controller;
-    isLoading.value = true;
-    error.value = null;
 
     try {
-      const result = await fetcher(createSnapshot(), { signal: controller.signal });
+      const result = await fetcher(nextQuery, { signal: controller.signal });
 
       if (requestId !== latestRequestId) {
         return undefined;

@@ -21,6 +21,7 @@ export type TableFetchContext = {
 export type UseRemoteTableOptions<TItem, TFilters extends TableFilters = TableFilters, TSortKey extends PropertyKey = string> = {
     fetcher: (query: TableQuery<TFilters, TSortKey>, context: TableFetchContext) => Promise<TableResult<TItem>>;
     initialQuery?: Partial<TableQuery<TFilters, TSortKey>>;
+    beforeFetch?: (query: TableQuery<TFilters, TSortKey>) => TableQuery<TFilters, TSortKey> | false | Promise<TableQuery<TFilters, TSortKey> | false>;
     autoFetch?: boolean;
     immediate?: boolean;
     resetPageOnFilterChange?: boolean;
